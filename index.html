@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GaadiCheck — should you buy this used car?</title>
+<meta name="description" content="Condition-risk score, fair-price band and 5-year cost forecast for a used car, with the maths shown. Estimates only — no history database.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="road" aria-hidden="true"><span></span></div>
+<header class="nav">
+  <a class="brand" href="#"><span class="brand-mark">G</span> Gaadi<em>Check</em></a>
+  <nav>
+    <a href="#check">Check a car</a><a href="#forecast">5-year cost</a><a href="#checklist">Inspection list</a>
+  </nav>
+  <span class="nav-tag">Fix My Itch · MVP 1</span>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">First used car? Seller knows more than you.</p>
+      <h1>Before you pay,<br>know what this<br><span class="amber">gaadi will cost you.</span></h1>
+      <p class="lead">Enter what the seller told you. GaadiCheck turns it into a condition-risk score, a fair-price band and a 5-year maintenance + running forecast — with every number's maths shown, not hidden.</p>
+      <div class="hero-points">
+        <div><strong id="hp-score">—</strong><span>risk score / 100</span></div>
+        <div><strong id="hp-fair">—</strong><span>fair-price mid (est.)</span></div>
+        <div><strong id="hp-5yr">—</strong><span>5-year cost (est.)</span></div>
+      </div>
+      <p class="honest">Honest limit: we have <b>no real history database</b>. This reads only the numbers you type and estimates from them. It cannot see accident records, loan status or odometer tampering.</p>
+    </div>
+
+    <form class="panel" id="check" aria-label="Car details">
+      <div class="panel-head"><h2>The car in front of you</h2><span class="sample-tag">Sample car loaded — change anything</span></div>
+      <div class="grid2">
+        <label>Age (years)<input id="ageYears" type="number" min="0" max="30" step="0.5" value="6"></label>
+        <label>Km driven<input id="kmDriven" type="number" min="0" step="1000" value="72000"></label>
+        <label>Asking price (₹)<input id="askingPrice" type="number" min="0" step="5000" value="485000"></label>
+        <label>Price when new (₹)<input id="newPrice" type="number" min="0" step="10000" value="950000"></label>
+        <label>Owners so far<input id="owners" type="number" min="1" max="10" step="1" value="2"></label>
+        <label>Fuel
+          <select id="fuel">
+            <option value="petrol" selected>Petrol</option><option value="diesel">Diesel</option>
+            <option value="cng">CNG</option><option value="hybrid">Hybrid</option><option value="ev">Electric</option>
+          </select>
+        </label>
+        <label class="wide">Service history documented: <output id="serviceOut">60%</output>
+          <input id="serviceCompleteness" type="range" min="0" max="100" step="5" value="60">
+          <small>100% = every service bill present. Guess low if the seller only says “full service history”.</small>
+        </label>
+        <label>Your driving (km / year)<input id="annualKm" type="number" min="1000" step="1000" value="12000"></label>
+        <div class="flags">
+          <label class="check"><input id="accident" type="checkbox"> Accident known</label>
+          <label class="check"><input id="insuranceClaim" type="checkbox" checked> Insurance claimed</label>
+        </div>
+      </div>
+      <div class="presets">
+        <span>Try:</span>
+        <button type="button" data-preset="clean">Clean 2-yr car</button>
+        <button type="button" data-preset="sample">Sample</button>
+        <button type="button" data-preset="risky">Risky old diesel</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="verdict-row">
+    <article class="card score-card">
+      <p class="eyebrow">Condition-risk score</p>
+      <div class="score-wrap">
+        <svg viewBox="0 0 200 120" class="gauge" role="img" aria-label="Risk gauge">
+          <path d="M20 105 A85 85 0 0 1 180 105" fill="none" stroke="#2a2f33" stroke-width="16" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M20 105 A85 85 0 0 1 180 105" fill="none" stroke="#f5a623" stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267"/>
+        </svg>
+        <div class="score-num"><strong id="score">—</strong><span>/ 100 risk</span></div>
+      </div>
+      <h3 id="scoreBand">—</h3>
+      <p id="scoreVerdict" class="muted"></p>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Why this score — plain reasons</p>
+      <ul id="reasons" class="reasons"></ul>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Fair-price band (estimate)</p>
+      <div class="band" aria-hidden="true"><div class="band-fill" id="bandFill"></div><div class="band-dot" id="bandDot"></div></div>
+      <div class="band-labels"><span id="fairLow">—</span><strong id="fairMid">—</strong><span id="fairHigh">—</span></div>
+      <p id="fairVerdict"></p>
+      <p class="maths" id="fairMaths"></p>
+    </article>
+  </section>
+
+  <section class="forecast" id="forecast">
+    <div class="section-head">
+      <div><p class="eyebrow">Next 5 years</p><h2>What owning it will actually cost</h2></div>
+      <p class="muted">Bar height = that year's total cost. Colour shifts teal → amber → red as cost climbs. All figures are labelled estimates with shown maths — your city, mechanic and luck will move them.</p>
+    </div>
+    <div class="forecast-grid">
+      <div class="card canvas-card">
+        <canvas id="cost3d" aria-label="3D bars of yearly cost"></canvas>
+        <div class="bar-labels" id="barLabels"></div>
+        <p class="canvas-note">Live Three.js — change any input above and the bars move.</p>
+      </div>
+      <div class="card table-card">
+        <table>
+          <thead><tr><th>Year</th><th>Maintenance</th><th>Fuel / energy</th><th>Insurance</th><th>Total</th></tr></thead>
+          <tbody id="forecastBody"></tbody>
+          <tfoot><tr><td>5 years</td><td id="ftMaint"></td><td colspan="2" id="ftPerKm"></td><td id="ftTotal"></td></tr></tfoot>
+        </table>
+        <details><summary>Show the maths, year by year</summary><ol id="mathsList" class="maths-list"></ol></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="checklist" id="checklist">
+    <div class="section-head">
+      <div><p class="eyebrow">Take this to the seller</p><h2>Pre-purchase inspection checklist</h2></div>
+      <div class="check-actions">
+        <span id="checkProgress" class="muted">0 ticked</span>
+        <button type="button" id="printBtn" class="btn">Print checklist</button>
+      </div>
+    </div>
+    <p class="muted print-summary" id="printSummary"></p>
+    <div id="checklistGroups" class="check-grid"></div>
+  </section>
+
+  <section class="limits card">
+    <h2>What GaadiCheck cannot do</h2>
+    <div class="limits-grid">
+      <p><strong>No history database.</strong> We cannot check RTO, insurance, loan or accident records. If the seller hides an accident, our score only knows if you tick the box.</p>
+      <p><strong>Estimates, not quotes.</strong> Maintenance, fuel and insurance figures use stated assumptions (shown in the maths). A single gearbox failure can break any forecast.</p>
+      <p><strong>Not a mechanic.</strong> This helps you ask better questions and negotiate. An independent inspection before paying is still the real check.</p>
+    </div>
+  </section>
+</main>
+<footer>GaadiCheck · Fix My Itch MVP 1 · Estimates only — verify papers, inspect the car, then decide.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
